@@ -8,13 +8,16 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build",
+    "coverage:report": "vitest run --coverage.enabled=true --coverage.provider=istanbul --coverage.include='src/*.ts' --coverage.exclude=src/vite-env.d.ts --coverage.reporter=text --coverage.reporter=text-summary"
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
+    "@vitest/coverage-istanbul": "5.1.0",
+    "jsdom": "29.1.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.4",
     "vitest": "^5.0.3"
