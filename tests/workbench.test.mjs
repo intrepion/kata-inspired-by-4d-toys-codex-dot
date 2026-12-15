@@ -296,3 +296,73 @@ test("blocked storage at startup still allows a labeled PNG export", async () =>
   );
   expect(s.text("#status")).toMatch(/downloaded as a png/i);
 });
+
+test("turning the solid can reveal a face or a single tangent point", async () => {
+  const s = await openStudio();
+  s.set("#angle-XW", 45);
+  s.set("#slice", Math.SQRT2);
+  expect(s.text("#stats")).toBe("4 section vertices");
+  expect(s.$("#empty").hidden).toBe(true);
+  s.click("#reset");
+  s.set("#shape", "cross", "change");
+  s.set("#slice", 1.7);
+  expect(s.text("#stats")).toBe("1 section vertices · tangent point");
+  expect(s.$("#empty").hidden).toBe(true);
+  s.set("#slice", 1.71);
+  expect(s.text("#stats")).toBe("0 section vertices");
+  expect(s.$("#empty").hidden).toBe(false);
+});
+
+test("room nudges stop motion and keep the selection inside the walls", async () => {
+  const s = await openStudio();
+  s.click('[data-scene="room"]');
+  s.key(" ", "Space");
+  expect(s.text("#status")).toMatch(/playing/i);
+  s.click("#pause");
+  expect(s.text("#status")).toMatch(/paused/i);
+  s.set("#offset", 1.95);
+  s.click("#plus");
+  expect(s.text("#offset-value")).toBe("1.95");
+  s.click("#x-plus");
+  expect(s.text("#status")).toMatch(/moved selected toy in x.*paused/i);
+  s.key(" ", "Space");
+  s.ticks();
+  expect(s.text("#pause")).toBe("Pause motion");
+});
+
+test("the orchard replaces a tangent sphere with a point before it vanishes", async () => {
+  const s = await openStudio();
+  s.click('[data-scene="orchard"]');
+  s.set("#toy", 2, "change");
+  s.set("#offset", 1);
+  s.set("#slice", 1.85);
+  expect(s.text("#stats")).toMatch(/1 of 3 toys visible.*1 tangent point marker/);
+  s.set("#slice", 1.86);
+  expect(s.text("#stats")).toMatch(/^0 of 3 toys visible/);
+  expect(s.$("#empty").hidden).toBe(false);
+});
+
+test("a paused frame keeps the study mesh and a drag moves it in x and y", async () => {
+  const s = await openStudio();
+  s.ticks();
+  const [scene] = boundary.render.mock.lastCall;
+  function studyToy() {
+    let toy;
+    scene.traverse((object) => {
+      if (object.userData.toy === 0) toy = object;
+    });
+    return toy;
+  }
+  const before = studyToy();
+  expect(before.position.toArray()).toEqual([0, 0, 0]);
+  s.ticks();
+  expect(studyToy()).toBe(before);
+  boundary.point = null;
+  s.pointer("pointerdown");
+  expect(s.captured).toHaveBeenCalledWith(1);
+  expect(studyToy().position.toArray()).toEqual([0, 0, 0]);
+  boundary.point = [0.6, -0.4, 0];
+  s.pointer("pointermove");
+  s.pointer("pointerup");
+  expect(studyToy().position.toArray()).toEqual([0.6, -0.4, 0]);
+});
